@@ -55,4 +55,8 @@ public class BackupLog
 
     // ── Consumo real do SQL Server (via sys.dm_os_process_memory) ──────
     public long SqlRamUsadaMB { get; set; }
+
+    // ── Versão do motor SqlBackup.exe ────────────────────────────────────
+    // ex: "2.0.0.3" — preenchido a partir do AssemblyVersion
+    public string VersaoMotor { get; set; } = "";
 }

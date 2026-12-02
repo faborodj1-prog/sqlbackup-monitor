@@ -94,7 +94,8 @@ await using (var conn = new NpgsqlConnection(connStr))
             ADD COLUMN IF NOT EXISTS ""DrivesJson""       TEXT          DEFAULT '',
             ADD COLUMN IF NOT EXISTS ""RamDisponivelMB""  BIGINT        DEFAULT 0,
             ADD COLUMN IF NOT EXISTS ""RamTotalMB""       BIGINT        DEFAULT 0,
-            ADD COLUMN IF NOT EXISTS ""SqlRamUsadaMB""    BIGINT        DEFAULT 0;
+            ADD COLUMN IF NOT EXISTS ""SqlRamUsadaMB""    BIGINT        DEFAULT 0,
+            ADD COLUMN IF NOT EXISTS ""VersaoMotor""      TEXT          DEFAULT '';
     ");
 
     // ── Tabela de configuração remota por cliente+banco ──────────────────────
@@ -165,7 +166,8 @@ app.MapPost("/api/backup", async (HttpContext ctx, BackupLog log) =>
             ""EspacoLivreGB"", ""EspacoTotalGB"",
             ""DrivesJson"",
             ""RamDisponivelMB"", ""RamTotalMB"",
-            ""SqlRamUsadaMB""
+            ""SqlRamUsadaMB"",
+            ""VersaoMotor""
         ) VALUES (
             @DataExecucao, @ClienteNome, @ClienteCNPJ,
             @BancoNome, @TipoBackup, @Status, @NomeArquivo, @Ciclo,
@@ -180,7 +182,8 @@ app.MapPost("/api/backup", async (HttpContext ctx, BackupLog log) =>
             @EspacoLivreGB, @EspacoTotalGB,
             @DrivesJson,
             @RamDisponivelMB, @RamTotalMB,
-            @SqlRamUsadaMB
+            @SqlRamUsadaMB,
+            @VersaoMotor
         )", log);
 
     return Results.Ok(new { message = "Backup registrado com sucesso" });

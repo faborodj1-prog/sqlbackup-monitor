@@ -916,7 +916,9 @@ function nr(r) {
     // ── RAM do servidor ───────────────────────────────────────────────
     _ramDisp:  (() => { const v = r.ramDisponivelMB ?? r.RamDisponivelMB; return v != null ? Number(v) : null; })(),
     _ramTotal: (() => { const v = r.ramTotalMB      ?? r.RamTotalMB;      return v != null ? Number(v) : null; })(),
-    _sqlRam:   (() => { const v = r.sqlRamUsadaMB   ?? r.SqlRamUsadaMB;   return v != null ? Number(v) : null; })(),
+    _sqlRam:      (() => { const v = r.sqlRamUsadaMB   ?? r.SqlRamUsadaMB;   return v != null ? Number(v) : null; })(),
+    // ── Versão do motor SqlBackup.exe ────────────────────────────────
+    _versaoMotor: (r.versaoMotor ?? r.VersaoMotor ?? '').trim() || null,
   };
 }
 
@@ -1283,6 +1285,7 @@ function renderCards(rows) {
           </div>
         </div>`;
       })()}
+      ${n._versaoMotor ? `<div style="margin-top:6px;font-size:9.5px;color:var(--muted)">Motor: <span style="font-family:monospace;color:var(--text2,#9ca)">v${n._versaoMotor}</span></div>` : ''}
       <div class="card-ts">Atualizado ${fmt.ts(r.dataExecucao??r.DataExecucao)}</div>
       </div><!-- /card-body -->
     </div>`;
@@ -1518,7 +1521,8 @@ function renderDetalheHistorico(r) {
         <div><label>Arquivo gerado (local)</label><div class="val">${val(arquivo)}</div></div>
         <div><label>Ciclo</label><div class="val">${val(ciclo)}</div></div>
         <div><label>Servidor</label><div class="val">${val(servidor)}</div></div>
-        <div><label>Edição / Versão</label><div class="val">${val(edicao)}${versao ? ' — '+versao : ''}</div></div>
+        <div><label>Edição / Versão SQL</label><div class="val">${val(edicao)}${versao ? ' — '+versao : ''}</div></div>
+        ${n._versaoMotor ? `<div><label>Versão do Motor</label><div class="val"><span style="font-size:0.82em;background:var(--surface2,#334);color:var(--text2,#9ca);padding:1px 7px;border-radius:10px;font-family:monospace">SqlBackup v${n._versaoMotor}</span></div></div>` : ''}
         <div><label>Recovery Model</label><div class="val">${val(recovery)}</div></div>
         <div><label>Status / Limite</label><div class="val">${val(statusLim)}</div></div>
         ${pctExpr != null ? `<div><label>% Utilizado (Express)</label><div class="val">${Number(pctExpr).toFixed(1)}%</div></div>` : ''}
