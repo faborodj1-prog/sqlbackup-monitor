@@ -1164,7 +1164,7 @@ function renderCards(rows) {
         ${anomBadge}
       </div>
       <div class="card-cnpj" title="Clique para copiar" onclick="copiarCnpj(event,'${n._doc}')">${n._doc} <span class="cnpj-copy-icon">⎘</span></div>
-      <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}</div>
+      <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--muted);opacity:0.75">v${n._versaoMotor}</span>` : ''}</div>
       <div class="expand-hint">▸ expandir</div>
       <div class="card-body">
       ${anomDetailHtml}
