@@ -241,7 +241,7 @@
   .card-cnpj:hover .cnpj-copy-icon { opacity:.6; }
   .cnpj-copied { color:var(--ok) !important; opacity:1 !important; }
   /* banco sub */
-  .card-banco-compact { font-size:9px; color:var(--muted); padding:0 10px 4px; opacity:.65; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-banco-compact { font-size:9px; color:var(--text); padding:0 10px 4px; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   /* hint */
   .expand-hint { font-size:8px; color:var(--muted); text-align:center; padding:1px 0 6px; opacity:.3; letter-spacing:.3px; transition:opacity .15s; }
   .card:hover .expand-hint { opacity:.6; }
@@ -1164,7 +1164,7 @@ function renderCards(rows) {
         ${anomBadge}
       </div>
       <div class="card-cnpj" title="Clique para copiar" onclick="copiarCnpj(event,'${n._doc}')">${n._doc} <span class="cnpj-copy-icon">⎘</span></div>
-      <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--muted);opacity:0.75">v${n._versaoMotor}</span>` : ''}</div>
+      <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--text);opacity:0.85">v${n._versaoMotor}</span>` : ''}</div>
       <div class="expand-hint">▸ expandir</div>
       <div class="card-body">
       ${anomDetailHtml}
