@@ -645,7 +645,12 @@
 
           <!-- ABA: Manutenção -->
           <div id="adminTab-manutencao" class="admin-tab-content">
-            <div class="admin-grid">
+            <!-- Toggle DBCC -->
+            <div style="margin-bottom:10px;padding:8px 10px;background:var(--surface2,#1e293b);border-radius:6px;display:flex;align-items:center;gap:10px;">
+              <input type="checkbox" id="adminDbccAtivo" onchange="toggleMaintSection('Dbcc',this.checked)" style="width:15px;height:15px;cursor:pointer;accent-color:var(--ok)"/>
+              <label for="adminDbccAtivo" style="cursor:pointer;font-weight:600;font-size:11px;margin:0">🔍 DBCC CHECKDB — Verificação de Integridade</label>
+            </div>
+            <div id="adminDbccSection" class="admin-grid" style="opacity:.4;pointer-events:none;margin-bottom:16px;">
               <div class="admin-field">
                 <label>Dia do DBCC CHECKDB</label>
                 <select id="adminDiaSemanaDbcc">
@@ -658,6 +663,13 @@
                 <label>Hora do DBCC</label>
                 <input type="time" id="adminHoraDbcc" value="23:00"/>
               </div>
+            </div>
+            <!-- Toggle Índices -->
+            <div style="margin-bottom:10px;padding:8px 10px;background:var(--surface2,#1e293b);border-radius:6px;display:flex;align-items:center;gap:10px;">
+              <input type="checkbox" id="adminIndicesAtivo" onchange="toggleMaintSection('Indices',this.checked)" style="width:15px;height:15px;cursor:pointer;accent-color:var(--ok)"/>
+              <label for="adminIndicesAtivo" style="cursor:pointer;font-weight:600;font-size:11px;margin:0">🔧 Reorganização de Índices</label>
+            </div>
+            <div id="adminIndicesSection" class="admin-grid" style="opacity:.4;pointer-events:none;">
               <div class="admin-field">
                 <label>Dia da Reorganização de Índices</label>
                 <select id="adminDiaSemanaIndices">
@@ -1837,6 +1849,11 @@ function configDoUltimoLog(cnpjNorm, banco) {
   return cfg;
 }
 
+function toggleMaintSection(tipo, ativo) {
+  const sec = document.getElementById('admin' + tipo + 'Section');
+  if (sec) { sec.style.opacity = ativo ? '1' : '.4'; sec.style.pointerEvents = ativo ? '' : 'none'; }
+}
+
 function preencherFormAdmin(cfg) {
   const v = cfg ?? {};
   setDiasSelecionados(v.diasFull ?? []);
@@ -1846,10 +1863,16 @@ function preencherFormAdmin(cfg) {
   document.getElementById('adminIntervalHoras').value              = v.intervalHoras          ?? 2;
   document.getElementById('adminJanelaInicio').value               = v.janelaFullInicio       ?? '00:30';
   document.getElementById('adminJanelaFim').value                  = v.janelaFullFim          ?? '03:00';
-  setSelectValue('adminDiaSemanaDbcc',    v.diaSemanaDbcc    ?? 'Sábado');
-  document.getElementById('adminHoraDbcc').value                   = v.horaDbcc               ?? '23:00';
-  setSelectValue('adminDiaSemanaIndices', v.diaSemanaIndices ?? 'Domingo');
-  document.getElementById('adminHoraIndices').value                = v.horaIndices            ?? '02:00';
+  const dbccAtivo = !!(v.diaSemanaDbcc);
+  document.getElementById('adminDbccAtivo').checked = dbccAtivo;
+  toggleMaintSection('Dbcc', dbccAtivo);
+  setSelectValue('adminDiaSemanaDbcc',    v.diaSemanaDbcc    || 'Sábado');
+  document.getElementById('adminHoraDbcc').value = v.horaDbcc || '23:00';
+  const idxAtivo = !!(v.diaSemanaIndices);
+  document.getElementById('adminIndicesAtivo').checked = idxAtivo;
+  toggleMaintSection('Indices', idxAtivo);
+  setSelectValue('adminDiaSemanaIndices', v.diaSemanaIndices || 'Domingo');
+  document.getElementById('adminHoraIndices').value = v.horaIndices || '02:00';
   document.getElementById('adminThresholdSimpleGB').value          = v.thresholdSimpleGB       ?? 30;
   document.getElementById('adminThresholdModificadoPercent').value = v.thresholdModificadoPercent ?? 60;
   document.getElementById('adminThresholdLogPercent').value        = v.thresholdLogPercent    ?? 30;
@@ -1870,10 +1893,10 @@ function coletarFormAdmin() {
     intervalHoras:            parseInt(document.getElementById('adminIntervalHoras').value)            || 2,
     janelaFullInicio:         document.getElementById('adminJanelaInicio').value,
     janelaFullFim:            document.getElementById('adminJanelaFim').value,
-    diaSemanaDbcc:            document.getElementById('adminDiaSemanaDbcc').value,
-    horaDbcc:                 document.getElementById('adminHoraDbcc').value,
-    diaSemanaIndices:         document.getElementById('adminDiaSemanaIndices').value,
-    horaIndices:              document.getElementById('adminHoraIndices').value,
+    diaSemanaDbcc:            document.getElementById('adminDbccAtivo').checked    ? document.getElementById('adminDiaSemanaDbcc').value    : '',
+    horaDbcc:                 document.getElementById('adminDbccAtivo').checked    ? document.getElementById('adminHoraDbcc').value          : '',
+    diaSemanaIndices:         document.getElementById('adminIndicesAtivo').checked ? document.getElementById('adminDiaSemanaIndices').value  : '',
+    horaIndices:              document.getElementById('adminIndicesAtivo').checked ? document.getElementById('adminHoraIndices').value        : '',
     thresholdSimpleGB:        parseInt(document.getElementById('adminThresholdSimpleGB').value)         || 0,
     thresholdModificadoPercent: parseInt(document.getElementById('adminThresholdModificadoPercent').value) || 0,
     thresholdLogPercent:      parseInt(document.getElementById('adminThresholdLogPercent').value)       || 0,
