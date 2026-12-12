@@ -242,6 +242,14 @@
   .cnpj-copied { color:var(--ok) !important; opacity:1 !important; }
   /* banco sub */
   .card-banco-compact { font-size:9px; color:var(--text); padding:0 10px 4px; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* acessos remotos no card */
+  .card-acessos { padding:0 10px 4px; display:flex; flex-direction:column; gap:2px; }
+  .card-acesso { font-size:9px; color:var(--muted); display:flex; align-items:center; gap:4px; cursor:pointer; transition:color .15s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:1px 0; }
+  .card-acesso:hover { color:var(--ok); }
+  .acesso-id { font-family:monospace; color:var(--text); font-size:9.5px; font-weight:600; opacity:.85; }
+  .acesso-copy-icon { font-size:8px; opacity:0; transition:opacity .15s; flex-shrink:0; }
+  .card-acesso:hover .acesso-copy-icon { opacity:.6; }
+  .acesso-copied { color:var(--ok) !important; opacity:1 !important; }
   /* hint */
   .expand-hint { font-size:8px; color:var(--muted); text-align:center; padding:1px 0 6px; opacity:.3; letter-spacing:.3px; transition:opacity .15s; }
   .card:hover .expand-hint { opacity:.6; }
@@ -314,6 +322,25 @@
     color:var(--muted); font-family:var(--mono); font-size:10px; border-radius:4px; cursor:pointer; transition:all .15s; }
   .admin-dia-btn.sel { background:rgba(59,130,246,.2); border-color:var(--accent); color:var(--accent); font-weight:700; }
   .admin-sep { height:1px; background:var(--border); margin:14px 0; }
+  /* Acessos remotos no form admin */
+  .admin-acesso-row { display:flex; gap:6px; align-items:center; }
+  .admin-acesso-row input { background:var(--bg); border:1px solid var(--border2); color:var(--text);
+    font-family:var(--mono); font-size:11px; padding:4px 8px; border-radius:4px; outline:none; height:28px; }
+  .admin-acesso-row input:focus { border-color:var(--accent); }
+  .admin-acesso-row .ac-nome { flex:1.2; min-width:0; }
+  .admin-acesso-row .ac-id   { flex:1.5; min-width:0; }
+  .admin-acesso-row .ac-maq  { flex:1; min-width:0; }
+  .admin-acesso-row .ac-remove { background:transparent; border:1px solid var(--erro); color:var(--erro);
+    border-radius:4px; padding:3px 8px; cursor:pointer; font-size:11px; flex-shrink:0; }
+  .admin-acesso-row .ac-remove:hover { background:rgba(239,68,68,.1); }
+  .admin-acesso-labels { display:flex; gap:6px; margin-bottom:4px; }
+  .admin-acesso-labels span { font-size:9px; color:var(--muted); font-weight:600; letter-spacing:.8px; text-transform:uppercase; }
+  .admin-acesso-labels .lbl-nome { flex:1.2; }
+  .admin-acesso-labels .lbl-id   { flex:1.5; }
+  .admin-acesso-labels .lbl-maq  { flex:1; }
+  .btn-add-acesso { background:transparent; border:1px dashed var(--accent); color:var(--accent);
+    border-radius:4px; padding:5px 12px; cursor:pointer; font-size:11px; width:100%; margin-top:8px; }
+  .btn-add-acesso:hover { background:rgba(99,102,241,.1); }
   .admin-actions { display:flex; gap:10px; flex-wrap:wrap; padding-top:14px; border-top:1px solid var(--border); }
   .btn-save   { flex:1; height:34px; background:var(--accent); border:none; color:#fff;
     font-family:var(--mono); font-size:12px; border-radius:4px; cursor:pointer; font-weight:600; transition:opacity .15s; }
@@ -589,6 +616,7 @@
             <button class="admin-tab-btn"        onclick="showAdminTab('thresholds',this)">📊 Thresholds</button>
             <button class="admin-tab-btn"        onclick="showAdminTab('retencao',this)">🗄 Retenção</button>
             <button class="admin-tab-btn"        onclick="showAdminTab('appconfig',this)">🏢 App Config</button>
+            <button class="admin-tab-btn"        onclick="showAdminTab('acessos',this)">🔗 Acessos</button>
           </div>
 
           <!-- ABA: Agendamento -->
@@ -819,6 +847,22 @@
             <div id="adminAppMsg" class="admin-msg" style="margin-top:8px"></div>
           </div>
 
+          <!-- ABA: Acessos Remotos -->
+          <div id="adminTab-acessos" class="admin-tab-content">
+            <div class="admin-acesso-labels">
+              <span class="lbl-nome">Tipo</span>
+              <span class="lbl-id">ID do Acesso</span>
+              <span class="lbl-maq">Máquina</span>
+              <span style="width:38px"></span>
+            </div>
+            <div id="adminAcessosList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <button class="btn-add-acesso" onclick="addAdminAcesso()">+ Adicionar Acesso</button>
+            <p style="font-size:10px;color:var(--muted);line-height:1.6;margin-top:14px">
+              ℹ️ Exibidos no card do cliente (até 2). Salvos <b>apenas no monitor</b> — não sincronizados para o cliente.<br>
+              Clique no ID exibido no card para copiá-lo rapidamente.
+            </p>
+          </div>
+
           <!-- Ações -->
           <div class="admin-actions">
             <button class="btn-save" onclick="salvarConfigAdmin()">💾 Salvar config remota</button>
@@ -983,6 +1027,7 @@ let todosResumo    = [];
 let todosHistorico = [];
 let clienteAtual   = null;
 let cardSelecionado = null;
+let configsMap = new Map(); // "cnpjNorm/banco" → parsed config (acessosRemotos etc)
 
 function onCardClick(el, event) {
   if (event) event.stopPropagation();
@@ -1221,6 +1266,17 @@ function renderCards(rows) {
       </div>
       <div class="card-cnpj" title="Clique para copiar" onclick="copiarCnpj(event,'${n._doc}')">${n._doc} <span class="cnpj-copy-icon">⎘</span></div>
       <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--text);opacity:0.85">v${n._versaoMotor}</span>` : ''}</div>
+      ${(() => {
+        const cfg = configsMap.get((n._doc||'') + '/' + (n._banco||''));
+        const acessos = (cfg?.acessosRemotos ?? []).filter(a => a.id).slice(0, 2);
+        if (!acessos.length) return '';
+        return '<div class="card-acessos">' + acessos.map(a => {
+          const nome = escHtml(a.nome || '');
+          const id   = escHtml(a.id   || '');
+          const maq  = a.maquina ? ' <span style="opacity:.45">— ' + escHtml(a.maquina) + '</span>' : '';
+          return `<span class="card-acesso" onclick="copiarAcesso(event,${JSON.stringify(a.id||'')})" title="Clique para copiar ID">🖥 <span style="color:var(--accent);font-weight:600">${nome}</span>${maq} <span class="acesso-id">${id}</span> <span class="acesso-copy-icon">⎘</span></span>`;
+        }).join('') + '</div>';
+      })()}
       <div class="expand-hint">▸ expandir</div>
       <div class="card-body">
       ${anomDetailHtml}
@@ -1693,12 +1749,67 @@ async function carregarTudo() {
   await carregarBancos();
   await carregarGrafico();
   await carregarHistorico();
+  carregarConfigsAll();
   carregarResumo();
 }
 
 carregarTudo();
 setInterval(carregarTudo, 120_000);
 setInterval(() => { if (todosResumo.length) aplicarFiltroCliente(); }, 60_000);
+
+// ── Escaping HTML (usado em templates de card) ──────────────────
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Configs remotos (acessos nos cards) ─────────────────────────
+async function carregarConfigsAll() {
+  try {
+    const data = await (await fetch('/api/config/all')).json();
+    configsMap.clear();
+    for (const row of (Array.isArray(data) ? data : [])) {
+      try {
+        const cfg = typeof row.configJson === 'string'
+          ? JSON.parse(row.configJson)
+          : (row.configJson || {});
+        configsMap.set((row.cnpjNorm || '') + '/' + (row.banco || ''), cfg);
+      } catch {}
+    }
+    if (todosResumo.length) aplicarFiltroCliente();
+  } catch(e) { console.error('Configs all:', e); }
+}
+
+function copiarAcesso(event, id) {
+  event.stopPropagation();
+  if (!id) return;
+  const el   = event.currentTarget;
+  const icon = el.querySelector('.acesso-copy-icon');
+  navigator.clipboard.writeText(id).catch(() => {
+    const t = document.createElement('textarea'); t.value = id;
+    t.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(t);
+    t.select(); document.execCommand('copy'); document.body.removeChild(t);
+  });
+  if (icon) {
+    icon.textContent = '✓'; icon.classList.add('acesso-copied');
+    setTimeout(() => { icon.textContent = '⎘'; icon.classList.remove('acesso-copied'); }, 1500);
+  }
+}
+
+function addAdminAcesso(nome, id, maquina) {
+  const list = document.getElementById('adminAcessosList');
+  const row  = document.createElement('div');
+  row.className = 'admin-acesso-row';
+  row.innerHTML =
+    `<input type="text" class="ac-nome" placeholder="Tipo (AnyDesk, TeamViewer...)" value="${escHtml(nome||'')}"/>` +
+    `<input type="text" class="ac-id"   placeholder="ID do acesso" value="${escHtml(id||'')}"/>` +
+    `<input type="text" class="ac-maq"  placeholder="Máquina" value="${escHtml(maquina||'')}"/>` +
+    `<button class="ac-remove" onclick="removeAdminAcesso(this)" title="Remover">✕</button>`;
+  list.appendChild(row);
+}
+
+function removeAdminAcesso(btn) {
+  btn.closest('.admin-acesso-row').remove();
+}
 
 // ════════════════════════════════════════════════════════════════
 // ADMIN PANEL — Por cliente (CNPJ) + banco
@@ -1942,6 +2053,12 @@ function preencherFormAdmin(cfg) {
   document.getElementById('adminEspacoMinimoGB').value             = v.espacoMinimoGB         ?? 5;
   document.getElementById('adminMaxDiasZip').value                 = v.maxDiasZip             ?? 5;
   document.getElementById('adminMaxDiasAnteriores').value          = v.maxDiasAnteriores      ?? 10;
+  // Acessos remotos
+  const acessosList = document.getElementById('adminAcessosList');
+  if (acessosList) {
+    acessosList.innerHTML = '';
+    (v.acessosRemotos ?? []).forEach(a => addAdminAcesso(a.nome, a.id, a.maquina));
+  }
 }
 
 function coletarFormAdmin() {
@@ -1974,6 +2091,11 @@ function coletarFormAdmin() {
     espacoMinimoGB:           parseInt(document.getElementById('adminEspacoMinimoGB').value)           || 0,
     maxDiasZip:               parseInt(document.getElementById('adminMaxDiasZip').value)               || 5,
     maxDiasAnteriores:        parseInt(document.getElementById('adminMaxDiasAnteriores').value)        || 10,
+    acessosRemotos: Array.from(document.querySelectorAll('#adminAcessosList .admin-acesso-row')).map(row => ({
+      nome:    (row.querySelector('.ac-nome')?.value || '').trim(),
+      id:      (row.querySelector('.ac-id')?.value   || '').trim(),
+      maquina: (row.querySelector('.ac-maq')?.value  || '').trim(),
+    })).filter(a => a.nome || a.id),
   };
 }
 
@@ -2069,6 +2191,9 @@ async function salvarConfigAdmin() {
     document.getElementById('adminStatusBadge').textContent = '✓ Config remota ativa';
     document.getElementById('adminStatusBadge').className   = 'admin-status ativa';
     mostrarAdminMsg('✅ Config salva! Será aplicada na próxima execução do motor.', 'ok');
+    // Atualiza configsMap e re-renderiza cards (para acessos aparecerem imediatamente)
+    configsMap.set((cnpjNorm || '') + '/' + (_adminBanco || ''), coletarFormAdmin());
+    if (todosResumo.length) aplicarFiltroCliente();
     // Atualiza badge na lista de clientes
     if (_adminCliente) _adminCliente.temConfig = true;
     filtrarClientesAdmin();
@@ -2087,6 +2212,8 @@ async function limparConfigAdmin() {
     document.getElementById('adminStatusBadge').className   = 'admin-status local';
     preencherFormAdmin(null);
     mostrarAdminMsg('🗑 Config removida. Motor voltará a usar appsettings.json.', 'ok');
+    configsMap.delete((cnpjNorm || '') + '/' + (_adminBanco || ''));
+    if (todosResumo.length) aplicarFiltroCliente();
     await carregarClientesAdmin();
   } catch(e) { mostrarAdminMsg('Erro: ' + e.message, 'err'); }
 }
