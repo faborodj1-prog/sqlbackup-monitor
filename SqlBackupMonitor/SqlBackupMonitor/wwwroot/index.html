@@ -1749,7 +1749,7 @@ async function carregarTudo() {
   await carregarBancos();
   await carregarGrafico();
   await carregarHistorico();
-  carregarConfigsAll();
+  await carregarConfigsAll();
   carregarResumo();
 }
 
@@ -1765,17 +1765,19 @@ function escHtml(s) {
 // ── Configs remotos (acessos nos cards) ─────────────────────────
 async function carregarConfigsAll() {
   try {
-    const data = await (await fetch('/api/config/all')).json();
-    configsMap.clear();
+    const resp = await fetch('/api/config/all');
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const newMap = new Map();
     for (const row of (Array.isArray(data) ? data : [])) {
       try {
         const cfg = typeof row.configJson === 'string'
           ? JSON.parse(row.configJson)
           : (row.configJson || {});
-        configsMap.set((row.cnpjNorm || '') + '/' + (row.banco || ''), cfg);
+        newMap.set((row.cnpjNorm || '') + '/' + (row.banco || ''), cfg);
       } catch {}
     }
-    if (todosResumo.length) aplicarFiltroCliente();
+    configsMap = newMap;
   } catch(e) { console.error('Configs all:', e); }
 }
 
