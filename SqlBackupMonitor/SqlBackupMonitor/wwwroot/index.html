@@ -1260,7 +1260,7 @@ function renderCards(rows) {
       <div class="card-cnpj" title="Clique para copiar" onclick="copiarCnpj(event,'${n._doc}')">${n._doc} <span class="cnpj-copy-icon">⎘</span></div>
       <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--text);opacity:0.85">v${n._versaoMotor}</span>` : ''}</div>
       ${(() => {
-        const cfg = configsMap.get((n._doc||'') + '/' + (n._banco||''));
+        const cfg = configsMap.get((n._key||'') + '/' + (n._banco||''));
         const acessos = (cfg?.acessosRemotos ?? []).filter(a => a.id).slice(0, 2);
         if (!acessos.length) return '';
         return '<div class="card-acessos">' + acessos.map(a => {
