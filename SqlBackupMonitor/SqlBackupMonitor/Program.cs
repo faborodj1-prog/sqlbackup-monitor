@@ -171,19 +171,6 @@ await using (var conn = new NpgsqlConnection(connStr))
             ADD COLUMN IF NOT EXISTS ""Valor""       NUMERIC;
     ");
 
-    // ── Backfill Valor para registros antigos (extrai <vNFTot> ou <vNF> do XML) ─
-    await conn.ExecuteAsync(@"
-        UPDATE ""Xmls""
-        SET ""Valor"" = CASE
-            WHEN ""XmlAutorizado"" ~ '<vNFTot>[0-9]+(\.[0-9]+)?</vNFTot>'
-                THEN CAST(substring(""XmlAutorizado"" FROM '<vNFTot>([0-9]+(\.[0-9]+)?)</vNFTot>') AS NUMERIC)
-            WHEN ""XmlAutorizado"" ~ '<vNF>[0-9]+(\.[0-9]+)?</vNF>'
-                THEN CAST(substring(""XmlAutorizado"" FROM '<vNF>([0-9]+(\.[0-9]+)?)</vNF>') AS NUMERIC)
-            ELSE NULL
-        END
-        WHERE ""Valor"" IS NULL AND ""XmlAutorizado"" IS NOT NULL AND ""XmlAutorizado"" != '';
-    ");
-
     // ── Tabela de configuração do XmlSync ────────────────────────────────────
     await conn.ExecuteAsync(@"
         CREATE TABLE IF NOT EXISTS ""XmlsConfig"" (
