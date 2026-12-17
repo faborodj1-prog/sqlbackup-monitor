@@ -784,6 +784,30 @@ app.MapPut("/api/xml/config", async (HttpContext ctx) =>
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// GET /api/xml/clientes — lista clientes distintos nos XMLs
+// Header: X-Admin-Password (opcional quando ADMIN_PASSWORD não está definido)
+// ════════════════════════════════════════════════════════════════════════════
+app.MapGet("/api/xml/clientes", async (HttpContext ctx) =>
+{
+    var adminPw = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? "";
+    if (!string.IsNullOrEmpty(adminPw))
+    {
+        if (!ctx.Request.Headers.TryGetValue("X-Admin-Password", out var pw) || pw != adminPw)
+            return Results.Unauthorized();
+    }
+    await using var conn = new NpgsqlConnection(connStr);
+    var rows = await conn.QueryAsync(@"
+        SELECT ""ClienteCNPJ"" AS cnpj,
+               MAX(""ClienteNome"") AS nome,
+               COUNT(*) AS total
+        FROM ""Xmls""
+        WHERE ""ClienteCNPJ"" <> ''
+        GROUP BY ""ClienteCNPJ""
+        ORDER BY MAX(""ClienteNome"")");
+    return Results.Ok(rows);
+});
+
+// ════════════════════════════════════════════════════════════════════════════
 // GET /api/xmls — lista XMLs com filtros (para o SqlXmlColetor e dashboard)
 // Header: X-Admin-Password (opcional quando ADMIN_PASSWORD não está definido)
 // Query: mes, ano, de, ate, tipo, status, cnpj, busca, pagina, limit (100/pág default)
