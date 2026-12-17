@@ -500,8 +500,11 @@
   </section>
 
   <!-- HISTÓRICO -->
-  <section>
-    <div class="section-title">Histórico de Eventos</div>
+  <section id="secHistorico">
+    <div class="section-title" style="cursor:pointer;user-select:none" onclick="toggleHistorico()" title="Clique para recolher/expandir">
+      Histórico de Eventos
+      <span id="histToggleBtn" style="font-family:var(--ui);font-size:10px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);margin-left:2px">▾ recolher</span>
+    </div>
     <div class="table-container" id="tableContainer">
       <div class="table-toolbar">
         <select id="filtroTipo" onchange="carregarHistorico()">
@@ -1002,6 +1005,14 @@ function toggleTheme() {
   const current = document.documentElement.getAttribute('data-theme') || 'dark';
   const next = current === 'light' ? 'dark' : 'light';
   applyTheme(next);
+}
+
+function toggleHistorico() {
+  const content = document.getElementById('tableContainer');
+  const btn     = document.getElementById('histToggleBtn');
+  const collapsed = content.style.display === 'none';
+  content.style.display = collapsed ? '' : 'none';
+  btn.textContent = collapsed ? '▾ recolher' : '▸ expandir';
 }
 
 // Inicializar tema ao carregar
