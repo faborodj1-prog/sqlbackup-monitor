@@ -2517,7 +2517,7 @@ function renderXmls(items) {
       ? 'R$ ' + Number(val).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})
       : '—';
     const chaveFmt = chave
-      ? `<span title="${chave}" style="font-family:monospace;font-size:10px;cursor:help">${chave.substring(0,20)}…</span>`
+      ? `<span style="font-family:monospace;font-size:10px;letter-spacing:-.2px">${chave}</span>`
       : '—';
     const numSerie = (() => {
       if (!chave || chave.length < 34) return num !== '—' ? num : '—';
