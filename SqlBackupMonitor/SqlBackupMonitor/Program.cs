@@ -797,13 +797,16 @@ app.MapGet("/api/xml/clientes", async (HttpContext ctx) =>
     }
     await using var conn = new NpgsqlConnection(connStr);
     var rows = await conn.QueryAsync(@"
-        SELECT ""ClienteCNPJ"" AS cnpj,
-               MAX(""ClienteNome"") AS nome,
-               COUNT(*) AS total
-        FROM ""Xmls""
-        WHERE ""ClienteCNPJ"" <> ''
-        GROUP BY ""ClienteCNPJ""
-        ORDER BY MAX(""ClienteNome"")");
+        SELECT cnpj, MAX(nome) AS nome
+        FROM (
+            SELECT ""ClienteCNPJ"" AS cnpj, MAX(""ClienteNome"") AS nome
+            FROM ""BackupLogs"" WHERE ""ClienteCNPJ"" <> '' GROUP BY ""ClienteCNPJ""
+            UNION
+            SELECT ""ClienteCNPJ"", MAX(""ClienteNome"")
+            FROM ""Xmls"" WHERE ""ClienteCNPJ"" <> '' GROUP BY ""ClienteCNPJ""
+        ) t
+        GROUP BY cnpj
+        ORDER BY MAX(nome)");
     return Results.Ok(rows);
 });
 
