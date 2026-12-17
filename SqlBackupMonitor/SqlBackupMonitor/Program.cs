@@ -674,6 +674,18 @@ app.MapGet("/api/versao", () =>
     return Results.Ok(new { versao, url });
 });
 
+// ════════════════════════════════════════════════════════════════════════════
+// GET /api/versao-coletor — versão do SqlXmlColetor para auto-update
+// Env vars: VERSAO_COLETOR_ATUAL (ex: "1.0.0.0"), UPDATE_COLETOR_URL (URL do ZIP)
+// Se VERSAO_COLETOR_ATUAL não estiver definida, retorna string vazia → clientes ignoram
+// ════════════════════════════════════════════════════════════════════════════
+app.MapGet("/api/versao-coletor", () =>
+{
+    var versao = Environment.GetEnvironmentVariable("VERSAO_COLETOR_ATUAL") ?? "";
+    var url    = Environment.GetEnvironmentVariable("UPDATE_COLETOR_URL")   ?? "";
+    return Results.Ok(new { versao, url });
+});
+
 // Fallback → index.html (SPA)
 app.MapFallbackToFile("index.html");
 
