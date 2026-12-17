@@ -620,11 +620,17 @@
       <div style="overflow-x:auto;">
         <table>
           <thead><tr>
-            <th>Data Emissão</th><th>Tipo</th><th>Cliente</th>
-            <th>CNPJ</th><th>Nº</th><th>Status</th>
+            <th style="white-space:nowrap">Data</th>
+            <th>Tipo</th>
+            <th style="text-align:right">Nº</th>
+            <th>Chave</th>
+            <th style="white-space:nowrap">CNPJ Emissor</th>
+            <th>Emissor</th>
+            <th>Status</th>
+            <th style="text-align:right;white-space:nowrap">Valor</th>
           </tr></thead>
           <tbody id="tabelaXmls">
-            <tr><td colspan="6" class="loader">Aguardando carregamento...</td></tr>
+            <tr><td colspan="8" class="loader">Aguardando carregamento...</td></tr>
           </tbody>
         </table>
       </div>
@@ -2446,7 +2452,7 @@ async function carregarXmls(pagina) {
   const senha  = document.getElementById('xSenha').value;
 
   const tbody = document.getElementById('tabelaXmls');
-  tbody.innerHTML = `<tr><td colspan="6" class="loader"><div class="spin"></div> Carregando...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="8" class="loader"><div class="spin"></div> Carregando...</td></tr>`;
   document.getElementById('xmlPaginacao').innerHTML = '';
 
   try {
@@ -2486,16 +2492,18 @@ function _fmtCnpj(s) {
 function renderXmls(items) {
   const tbody = document.getElementById('tabelaXmls');
   if (!items.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="loader">Nenhum XML encontrado para os filtros selecionados.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="loader">Nenhum XML encontrado para os filtros selecionados.</td></tr>`;
     return;
   }
   tbody.innerHTML = items.map(x => {
     const tipo   = (x.Tipo       || x.tipo       || '').trim();
-    const status = (x.Status     || x.status     || '').trim();
-    const nome   = x.ClienteNome || x.clienteNome || '—';
-    const cnpj   = x.ClienteCNPJ || x.clienteCNPJ || '';
-    const num    = x.Numero      ?? x.numero      ?? '—';
-    const data   = x.DataEmissao || x.dataEmissao || '';
+    const status  = (x.Status     || x.status     || '').trim();
+    const nome    = x.EmissorNome || x.emissorNome || x.ClienteNome || x.clienteNome || '—';
+    const emCnpj  = x.EmissorCNPJ || x.emissorCNPJ || x.ClienteCNPJ || x.clienteCNPJ || '';
+    const chave   = x.Chave       || x.chave       || '';
+    const num     = x.Numero      ?? x.numero      ?? '—';
+    const data    = x.DataEmissao || x.dataEmissao || '';
+    const val     = x.Valor       ?? x.valor;
     const tipoBadge   = tipo === 'NFC-e'
       ? `<span class="badge-nfce">🧾 NFC-e</span>`
       : `<span class="badge-nfe">📄 NF-e</span>`;
@@ -2505,13 +2513,21 @@ function renderXmls(items) {
     const dtFmt = data
       ? new Date(data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})
       : '—';
+    const valFmt = val != null
+      ? 'R$ ' + Number(val).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})
+      : '—';
+    const chaveFmt = chave
+      ? `<span title="${chave}" style="font-family:monospace;font-size:10px;cursor:help">${chave.substring(0,20)}…</span>`
+      : '—';
     return `<tr>
-      <td class="muted">${dtFmt}</td>
+      <td class="muted" style="white-space:nowrap">${dtFmt}</td>
       <td>${tipoBadge}</td>
-      <td><strong>${nome}</strong></td>
-      <td class="muted" style="font-size:11px">${_fmtCnpj(cnpj)}</td>
-      <td class="muted" style="font-size:11px;text-align:right">${num}</td>
+      <td class="muted" style="text-align:right;white-space:nowrap">${num}</td>
+      <td>${chaveFmt}</td>
+      <td class="muted" style="font-size:11px;white-space:nowrap">${_fmtCnpj(emCnpj)}</td>
+      <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px" title="${nome}"><strong>${nome}</strong></td>
       <td>${statusBadge}</td>
+      <td class="muted" style="text-align:right;white-space:nowrap">${valFmt}</td>
     </tr>`;
   }).join('');
 }

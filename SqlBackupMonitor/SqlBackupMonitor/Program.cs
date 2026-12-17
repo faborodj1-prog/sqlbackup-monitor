@@ -163,11 +163,12 @@ await using (var conn = new NpgsqlConnection(connStr))
         CREATE INDEX IF NOT EXISTS idx_xml_status   ON ""Xmls""(""Status"");
     ");
 
-    // Migration para tabelas Xmls já existentes sem EmissorCNPJ/EmissorNome
+    // Migration para tabelas Xmls já existentes sem EmissorCNPJ/EmissorNome/Valor
     await conn.ExecuteAsync(@"
         ALTER TABLE ""Xmls""
             ADD COLUMN IF NOT EXISTS ""EmissorCNPJ"" TEXT NOT NULL DEFAULT '',
-            ADD COLUMN IF NOT EXISTS ""EmissorNome"" TEXT NOT NULL DEFAULT '';
+            ADD COLUMN IF NOT EXISTS ""EmissorNome"" TEXT NOT NULL DEFAULT '',
+            ADD COLUMN IF NOT EXISTS ""Valor""       NUMERIC;
     ");
 
     // ── Tabela de configuração do XmlSync ────────────────────────────────────
@@ -730,13 +731,14 @@ app.MapPost("/api/xml", async (HttpContext ctx) =>
     await using var conn = new NpgsqlConnection(connStr);
     await conn.ExecuteAsync(@"
         INSERT INTO ""Xmls"" (""Chave"",""ClienteCNPJ"",""ClienteNome"",""EmissorCNPJ"",""EmissorNome"",
-            ""Tipo"",""Status"",""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm"")
+            ""Tipo"",""Status"",""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""Valor"",""AtualizadoEm"")
         VALUES (@Chave,@ClienteCnpj,@ClienteNome,@EmissoresCnpj,@EmissoresNome,
-            @Tipo,@Status,@Numero,@DataEmissao,@XmlAutorizado,@XmlCancelamento,NOW())
+            @Tipo,@Status,@Numero,@DataEmissao,@XmlAutorizado,@XmlCancelamento,@Valor,NOW())
         ON CONFLICT (""Chave"") DO UPDATE SET
             ""Status""          = EXCLUDED.""Status"",
             ""XmlAutorizado""   = EXCLUDED.""XmlAutorizado"",
             ""XmlCancelamento"" = EXCLUDED.""XmlCancelamento"",
+            ""Valor""           = COALESCE(EXCLUDED.""Valor"", ""Xmls"".""Valor""),
             ""ClienteNome""     = CASE WHEN EXCLUDED.""ClienteNome"" <> '' THEN EXCLUDED.""ClienteNome"" ELSE ""Xmls"".""ClienteNome"" END,
             ""EmissorCNPJ""     = CASE WHEN EXCLUDED.""EmissorCNPJ"" <> '' THEN EXCLUDED.""EmissorCNPJ"" ELSE ""Xmls"".""EmissorCNPJ"" END,
             ""EmissorNome""     = CASE WHEN EXCLUDED.""EmissorNome"" <> '' THEN EXCLUDED.""EmissorNome"" ELSE ""Xmls"".""EmissorNome"" END,
@@ -748,7 +750,8 @@ app.MapPost("/api/xml", async (HttpContext ctx) =>
             payload.Tipo, payload.Status, payload.Numero,
             DataEmissao = string.IsNullOrEmpty(payload.DataEmissao) ? (DateTime?)null
                         : DateTime.Parse(payload.DataEmissao),
-            payload.XmlAutorizado, payload.XmlCancelamento
+            payload.XmlAutorizado, payload.XmlCancelamento,
+            payload.Valor
         });
 
     return Results.Ok(new { ok = true });
@@ -878,7 +881,7 @@ app.MapGet("/api/xmls", async (HttpContext ctx,
     var total  = await conn.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM ""Xmls"" {wSql}", parms);
     var items  = await conn.QueryAsync($@"
         SELECT ""Chave"",""ClienteCNPJ"",""ClienteNome"",""EmissorCNPJ"",""EmissorNome"",
-               ""Tipo"",""Status"",""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm""
+               ""Tipo"",""Status"",""Numero"",""DataEmissao"",""Valor"",""AtualizadoEm""
         FROM ""Xmls"" {wSql}
         ORDER BY ""DataEmissao"" DESC
         LIMIT @lim OFFSET @offset", parms);
@@ -958,17 +961,18 @@ app.Run();
 
 // ── DTOs para XML fiscal ─────────────────────────────────────────────────────
 record XmlPayloadIn(
-    string  Chave,
-    string? ClienteCnpj,
-    string? ClienteNome,
-    string? EmissoresCnpj,
-    string? EmissoresNome,
-    string? Tipo,
-    string? Status,
-    int?    Numero,
-    string? DataEmissao,
-    string? XmlAutorizado,
-    string? XmlCancelamento
+    string   Chave,
+    string?  ClienteCnpj,
+    string?  ClienteNome,
+    string?  EmissoresCnpj,
+    string?  EmissoresNome,
+    string?  Tipo,
+    string?  Status,
+    int?     Numero,
+    string?  DataEmissao,
+    string?  XmlAutorizado,
+    string?  XmlCancelamento,
+    decimal? Valor = null
 );
 
 record XmlsConfigRow(int XmlSyncIntervalMinutos, int RetencaoDias);
