@@ -784,28 +784,50 @@ app.MapPut("/api/xml/config", async (HttpContext ctx) =>
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-// GET /api/xmls — lista XMLs com filtros (para o SqlXmlColetor)
-// Header: X-Admin-Password
-// Query: mes, ano, tipo, status, cnpj, pagina (100/pág)
+// GET /api/xmls — lista XMLs com filtros (para o SqlXmlColetor e dashboard)
+// Header: X-Admin-Password (opcional quando ADMIN_PASSWORD não está definido)
+// Query: mes, ano, de, ate, tipo, status, cnpj, busca, pagina, limit (100/pág default)
 // ════════════════════════════════════════════════════════════════════════════
 app.MapGet("/api/xmls", async (HttpContext ctx,
     int? mes = null, int? ano = null,
-    string? tipo = null, string? status = null, string? cnpj = null,
-    int pagina = 1) =>
+    string? de = null, string? ate = null,
+    string? tipo = null, string? status = null,
+    string? cnpj = null, string? busca = null,
+    int pagina = 1, int limit = 100) =>
 {
     var adminPw = Environment.GetEnvironmentVariable("ADMIN_PASSWORD") ?? "";
-    if (!ctx.Request.Headers.TryGetValue("X-Admin-Password", out var pw) || pw != adminPw)
-        return Results.Unauthorized();
+    if (!string.IsNullOrEmpty(adminPw))
+    {
+        if (!ctx.Request.Headers.TryGetValue("X-Admin-Password", out var pw) || pw != adminPw)
+            return Results.Unauthorized();
+    }
 
-    const int pageSize = 100;
+    var pageSize = Math.Clamp(limit, 1, 500);
     var where = new List<string>();
     var parms = new Dapper.DynamicParameters();
 
-    if (mes    is not null) { where.Add(@"EXTRACT(MONTH FROM ""DataEmissao"") = @mes");   parms.Add("mes",    mes); }
-    if (ano    is not null) { where.Add(@"EXTRACT(YEAR  FROM ""DataEmissao"") = @ano");   parms.Add("ano",    ano); }
+    if (mes is not null) { where.Add(@"EXTRACT(MONTH FROM ""DataEmissao"") = @mes"); parms.Add("mes", mes); }
+    if (ano is not null) { where.Add(@"EXTRACT(YEAR  FROM ""DataEmissao"") = @ano"); parms.Add("ano", ano); }
+    if (!string.IsNullOrEmpty(de)  && DateTime.TryParse(de,  out var dtDe))  { where.Add(@"""DataEmissao"" >= @de");  parms.Add("de",  dtDe); }
+    if (!string.IsNullOrEmpty(ate) && DateTime.TryParse(ate, out var dtAte)) { where.Add(@"""DataEmissao"" <= @ate"); parms.Add("ate", dtAte.AddDays(1).AddSeconds(-1)); }
     if (!string.IsNullOrEmpty(tipo))   { where.Add(@"""Tipo""   = @tipo");   parms.Add("tipo",   tipo); }
     if (!string.IsNullOrEmpty(status)) { where.Add(@"""Status"" = @status"); parms.Add("status", status); }
     if (!string.IsNullOrEmpty(cnpj))   { where.Add(@"""ClienteCNPJ"" = @cnpj"); parms.Add("cnpj", cnpj); }
+    if (!string.IsNullOrEmpty(busca))
+    {
+        var bNorm = new string(busca.Where(char.IsDigit).ToArray());
+        if (bNorm.Length >= 3)
+        {
+            where.Add(@"(""ClienteCNPJ"" LIKE @busca OR LOWER(""ClienteNome"") LIKE LOWER(@buscaNome))");
+            parms.Add("busca",     $"%{bNorm}%");
+            parms.Add("buscaNome", $"%{busca.Trim()}%");
+        }
+        else
+        {
+            where.Add(@"LOWER(""ClienteNome"") LIKE LOWER(@buscaNome)");
+            parms.Add("buscaNome", $"%{busca.Trim()}%");
+        }
+    }
 
     var wSql   = where.Count > 0 ? "WHERE " + string.Join(" AND ", where) : "";
     parms.Add("lim",    pageSize);
