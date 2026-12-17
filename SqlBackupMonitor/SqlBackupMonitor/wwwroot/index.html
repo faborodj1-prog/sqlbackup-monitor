@@ -622,7 +622,7 @@
           <thead><tr>
             <th style="white-space:nowrap">Data</th>
             <th>Tipo</th>
-            <th style="text-align:right">Nº</th>
+            <th style="text-align:right">Nº / Série</th>
             <th>Chave</th>
             <th style="white-space:nowrap">CNPJ Emissor</th>
             <th>Emissor</th>
@@ -2519,10 +2519,16 @@ function renderXmls(items) {
     const chaveFmt = chave
       ? `<span title="${chave}" style="font-family:monospace;font-size:10px;cursor:help">${chave.substring(0,20)}…</span>`
       : '—';
+    const numSerie = (() => {
+      if (!chave || chave.length < 34) return num !== '—' ? num : '—';
+      const serie = parseInt(chave.substring(22,25),10);
+      const n     = parseInt(chave.substring(25,34),10);
+      return `${n}<small style="color:#888;margin-left:3px">s.${String(serie).padStart(3,'0')}</small>`;
+    })();
     return `<tr>
       <td class="muted" style="white-space:nowrap">${dtFmt}</td>
       <td>${tipoBadge}</td>
-      <td class="muted" style="text-align:right;white-space:nowrap">${num}</td>
+      <td class="muted" style="text-align:right;white-space:nowrap">${numSerie}</td>
       <td>${chaveFmt}</td>
       <td class="muted" style="font-size:11px;white-space:nowrap">${_fmtCnpj(emCnpj)}</td>
       <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px" title="${nome}"><strong>${nome}</strong></td>
