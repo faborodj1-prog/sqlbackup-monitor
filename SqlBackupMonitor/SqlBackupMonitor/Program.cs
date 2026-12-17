@@ -146,6 +146,8 @@ await using (var conn = new NpgsqlConnection(connStr))
             ""Chave""           TEXT PRIMARY KEY,
             ""ClienteCNPJ""     TEXT NOT NULL DEFAULT '',
             ""ClienteNome""     TEXT NOT NULL DEFAULT '',
+            ""EmissorCNPJ""     TEXT NOT NULL DEFAULT '',
+            ""EmissorNome""     TEXT NOT NULL DEFAULT '',
             ""Tipo""            TEXT NOT NULL DEFAULT 'NFC-e',
             ""Status""          TEXT NOT NULL DEFAULT 'Autorizado',
             ""Numero""          INTEGER,
@@ -154,10 +156,18 @@ await using (var conn = new NpgsqlConnection(connStr))
             ""XmlCancelamento"" TEXT,
             ""AtualizadoEm""    TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
-        CREATE INDEX IF NOT EXISTS idx_xml_cnpj   ON ""Xmls""(""ClienteCNPJ"");
-        CREATE INDEX IF NOT EXISTS idx_xml_data   ON ""Xmls""(""DataEmissao"" DESC);
-        CREATE INDEX IF NOT EXISTS idx_xml_tipo   ON ""Xmls""(""Tipo"");
-        CREATE INDEX IF NOT EXISTS idx_xml_status ON ""Xmls""(""Status"");
+        CREATE INDEX IF NOT EXISTS idx_xml_cnpj     ON ""Xmls""(""ClienteCNPJ"");
+        CREATE INDEX IF NOT EXISTS idx_xml_emissor  ON ""Xmls""(""EmissorCNPJ"");
+        CREATE INDEX IF NOT EXISTS idx_xml_data     ON ""Xmls""(""DataEmissao"" DESC);
+        CREATE INDEX IF NOT EXISTS idx_xml_tipo     ON ""Xmls""(""Tipo"");
+        CREATE INDEX IF NOT EXISTS idx_xml_status   ON ""Xmls""(""Status"");
+    ");
+
+    // Migration para tabelas Xmls já existentes sem EmissorCNPJ/EmissorNome
+    await conn.ExecuteAsync(@"
+        ALTER TABLE ""Xmls""
+            ADD COLUMN IF NOT EXISTS ""EmissorCNPJ"" TEXT NOT NULL DEFAULT '',
+            ADD COLUMN IF NOT EXISTS ""EmissorNome"" TEXT NOT NULL DEFAULT '';
     ");
 
     // ── Tabela de configuração do XmlSync ────────────────────────────────────
@@ -719,18 +729,22 @@ app.MapPost("/api/xml", async (HttpContext ctx) =>
 
     await using var conn = new NpgsqlConnection(connStr);
     await conn.ExecuteAsync(@"
-        INSERT INTO ""Xmls"" (""Chave"",""ClienteCNPJ"",""ClienteNome"",""Tipo"",""Status"",
-            ""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm"")
-        VALUES (@Chave,@ClienteCnpj,@ClienteNome,@Tipo,@Status,
-            @Numero,@DataEmissao,@XmlAutorizado,@XmlCancelamento,NOW())
+        INSERT INTO ""Xmls"" (""Chave"",""ClienteCNPJ"",""ClienteNome"",""EmissorCNPJ"",""EmissorNome"",
+            ""Tipo"",""Status"",""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm"")
+        VALUES (@Chave,@ClienteCnpj,@ClienteNome,@EmissoresCnpj,@EmissoresNome,
+            @Tipo,@Status,@Numero,@DataEmissao,@XmlAutorizado,@XmlCancelamento,NOW())
         ON CONFLICT (""Chave"") DO UPDATE SET
             ""Status""          = EXCLUDED.""Status"",
             ""XmlAutorizado""   = EXCLUDED.""XmlAutorizado"",
             ""XmlCancelamento"" = EXCLUDED.""XmlCancelamento"",
             ""ClienteNome""     = CASE WHEN EXCLUDED.""ClienteNome"" <> '' THEN EXCLUDED.""ClienteNome"" ELSE ""Xmls"".""ClienteNome"" END,
+            ""EmissorCNPJ""     = CASE WHEN EXCLUDED.""EmissorCNPJ"" <> '' THEN EXCLUDED.""EmissorCNPJ"" ELSE ""Xmls"".""EmissorCNPJ"" END,
+            ""EmissorNome""     = CASE WHEN EXCLUDED.""EmissorNome"" <> '' THEN EXCLUDED.""EmissorNome"" ELSE ""Xmls"".""EmissorNome"" END,
             ""AtualizadoEm""    = NOW()",
         new {
             payload.Chave, payload.ClienteCnpj, payload.ClienteNome,
+            EmissoresCnpj = payload.EmissoresCnpj ?? "",
+            EmissoresNome = payload.EmissoresNome ?? "",
             payload.Tipo, payload.Status, payload.Numero,
             DataEmissao = string.IsNullOrEmpty(payload.DataEmissao) ? (DateTime?)null
                         : DateTime.Parse(payload.DataEmissao),
@@ -863,8 +877,8 @@ app.MapGet("/api/xmls", async (HttpContext ctx,
     await using var conn = new NpgsqlConnection(connStr);
     var total  = await conn.ExecuteScalarAsync<int>($@"SELECT COUNT(*) FROM ""Xmls"" {wSql}", parms);
     var items  = await conn.QueryAsync($@"
-        SELECT ""Chave"",""ClienteCNPJ"",""ClienteNome"",""Tipo"",""Status"",
-               ""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm""
+        SELECT ""Chave"",""ClienteCNPJ"",""ClienteNome"",""EmissorCNPJ"",""EmissorNome"",
+               ""Tipo"",""Status"",""Numero"",""DataEmissao"",""XmlAutorizado"",""XmlCancelamento"",""AtualizadoEm""
         FROM ""Xmls"" {wSql}
         ORDER BY ""DataEmissao"" DESC
         LIMIT @lim OFFSET @offset", parms);
@@ -947,6 +961,8 @@ record XmlPayloadIn(
     string  Chave,
     string? ClienteCnpj,
     string? ClienteNome,
+    string? EmissoresCnpj,
+    string? EmissoresNome,
     string? Tipo,
     string? Status,
     int?    Numero,
