@@ -171,6 +171,12 @@ await using (var conn = new NpgsqlConnection(connStr))
             ADD COLUMN IF NOT EXISTS ""Valor""       NUMERIC;
     ");
 
+    // Backfill (idempotente, sem upload): emissor = CNPJ embutido na chave de acesso (posições 7-20)
+    await conn.ExecuteAsync(@"
+        UPDATE ""Xmls"" SET ""EmissorCNPJ"" = substr(""Chave"", 7, 14)
+        WHERE ""EmissorCNPJ"" = '' AND length(""Chave"") = 44 AND substr(""Chave"", 7, 14) ~ '^[0-9]{14}$';
+    ");
+
     // ── Tabela de configuração do XmlSync ────────────────────────────────────
     await conn.ExecuteAsync(@"
         CREATE TABLE IF NOT EXISTS ""XmlsConfig"" (
@@ -759,6 +765,53 @@ app.MapPost("/api/xml", async (HttpContext ctx) =>
 });
 
 // ════════════════════════════════════════════════════════════════════════════
+// POST /api/xml/indice — o que o monitor já tem para uma lista de chaves (até 1000)
+// Usado pelo XmlSync para subir só o que falta/diverge (sem reenviar histórico já correto).
+// Header: X-Api-Key   Body: { "chaves": ["...", ...] }
+// ════════════════════════════════════════════════════════════════════════════
+app.MapPost("/api/xml/indice", async (HttpContext ctx) =>
+{
+    if (!ctx.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != apiKey)
+        return Results.Unauthorized();
+
+    var req    = await ctx.Request.ReadFromJsonAsync<XmlIndiceIn>();
+    var chaves = (req?.Chaves ?? Array.Empty<string>()).Where(c => !string.IsNullOrWhiteSpace(c)).Distinct().Take(1000).ToArray();
+    if (chaves.Length == 0) return Results.Ok(Array.Empty<object>());
+
+    await using var conn = new NpgsqlConnection(connStr);
+    var rows = await conn.QueryAsync(@"
+        SELECT ""Chave""       AS ""chave"",
+               ""Status""      AS ""status"",
+               ""ClienteCNPJ"" AS ""clienteCnpj"",
+               ""EmissorCNPJ"" AS ""emissorCnpj"",
+               (""XmlAutorizado""   IS NOT NULL AND length(""XmlAutorizado"")   > 100) AS ""temXml"",
+               (""XmlCancelamento"" IS NOT NULL AND length(""XmlCancelamento"") > 100) AS ""temCanc"",
+               (""Valor"" IS NOT NULL) AS ""temValor""
+        FROM ""Xmls"" WHERE ""Chave"" = ANY(@chaves)", new { chaves });
+    return Results.Ok(rows);
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// POST /api/xml/limpar-invalidos — remove registros cuja chave não é uma chave de acesso (44 posições),
+// ex.: chaves antigas com prefixo "NFe" gravadas por versões anteriores do Worker.
+// Header: X-Api-Key   Query: confirmar=true (sem isso só conta, não apaga)
+// ════════════════════════════════════════════════════════════════════════════
+app.MapPost("/api/xml/limpar-invalidos", async (HttpContext ctx, bool confirmar = false) =>
+{
+    if (!ctx.Request.Headers.TryGetValue("X-Api-Key", out var key) || key != apiKey)
+        return Results.Unauthorized();
+
+    await using var conn = new NpgsqlConnection(connStr);
+    if (!confirmar)
+    {
+        var n = await conn.ExecuteScalarAsync<int>(@"SELECT COUNT(*) FROM ""Xmls"" WHERE length(""Chave"") <> 44");
+        return Results.Ok(new { removidos = 0, seriamRemovidos = n, confirmar = false });
+    }
+    var del = await conn.ExecuteAsync(@"DELETE FROM ""Xmls"" WHERE length(""Chave"") <> 44");
+    return Results.Ok(new { removidos = del, confirmar = true });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
 // GET /api/xml/config — intervalo e retenção (usado pelo XmlSync para override)
 // Header: X-Api-Key
 // ════════════════════════════════════════════════════════════════════════════
@@ -961,6 +1014,8 @@ app.MapFallbackToFile("index.html");
 app.Run();
 
 // ── DTOs para XML fiscal ─────────────────────────────────────────────────────
+record XmlIndiceIn(string[]? Chaves);
+
 record XmlPayloadIn(
     string   Chave,
     string?  ClienteCnpj,

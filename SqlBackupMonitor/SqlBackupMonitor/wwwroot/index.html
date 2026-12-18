@@ -370,6 +370,14 @@
   .badge-nfce { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(96,165,250,.15);color:#60a5fa;white-space:nowrap; }
   .badge-nfe  { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(129,140,248,.15);color:#818cf8;white-space:nowrap; }
   .badge-aut  { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(16,185,129,.15);color:#10b981;white-space:nowrap; }
+  .badge-off  { font-size:9px;padding:1px 6px;border-radius:10px;font-weight:700;background:rgba(148,163,184,.15);color:#94a3b8;white-space:nowrap;border:1px solid rgba(148,163,184,.3); }
+  .fn-row { display:flex;align-items:flex-start;gap:9px;padding:6px 9px;border-radius:6px;margin-bottom:5px;background:var(--surface2,#1e293b); }
+  .fn-row.sub { margin-left:22px; }
+  .fn-row input { width:15px;height:15px;margin-top:2px;cursor:pointer;accent-color:var(--ok); }
+  .fn-row label { cursor:pointer;font-size:11px;margin:0;line-height:1.35; }
+  .fn-row label small { display:block;opacity:.6;font-weight:400; }
+  .badge-pen  { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(251,191,36,.15);color:#fbbf24;white-space:nowrap; }
+  .badge-ina  { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(167,139,250,.15);color:#a78bfa;white-space:nowrap; }
   .badge-can  { font-size:10px;padding:2px 7px;border-radius:12px;font-weight:700;background:rgba(248,113,113,.15);color:#f87171;white-space:nowrap; }
   .xml-pag    { display:flex;gap:8px;padding:12px 18px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--border); }
   .xml-pag span { font-size:11px;color:var(--muted); }
@@ -593,6 +601,8 @@
             <option value="">Todos</option>
             <option value="Autorizado">✅ Autorizado</option>
             <option value="Cancelado">❌ Cancelado</option>
+            <option value="Pendente">⏳ Pendente (contingência)</option>
+            <option value="Inutilizada">🚫 Inutilizada</option>
           </select>
         </div>
         <div class="fg">
@@ -731,7 +741,8 @@
 
           <!-- Abas -->
           <div class="admin-tabs">
-            <button class="admin-tab-btn active" onclick="showAdminTab('agendamento',this)">📅 Agendamento</button>
+            <button class="admin-tab-btn active" onclick="showAdminTab('funcionalidades',this)">⚡ Funcionalidades</button>
+            <button class="admin-tab-btn"        onclick="showAdminTab('agendamento',this)">📅 Agendamento</button>
             <button class="admin-tab-btn"        onclick="showAdminTab('manutencao',this)">🔧 Manutenção</button>
             <button class="admin-tab-btn"        onclick="showAdminTab('thresholds',this)">📊 Thresholds</button>
             <button class="admin-tab-btn"        onclick="showAdminTab('retencao',this)">🗄 Retenção</button>
@@ -739,8 +750,38 @@
             <button class="admin-tab-btn"        onclick="showAdminTab('acessos',this)">🔗 Acessos</button>
           </div>
 
+          <!-- ABA: Funcionalidades (Sim/Não) -->
+          <div id="adminTab-funcionalidades" class="admin-tab-content active">
+            <div style="font-size:11px;opacity:.75;margin-bottom:10px">Escolha o que este servidor faz. Tudo vem ligado por padrão. Ex.: manutenção e XML sem backup.</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+              <button type="button" class="admin-tab-btn" onclick="fnPerfil(true,true,true)">Tudo ligado</button>
+              <button type="button" class="admin-tab-btn" onclick="fnPerfil(false,true,true)">Sem backup</button>
+              <button type="button" class="admin-tab-btn" onclick="fnPerfil(false,false,true)">Só XML</button>
+              <button type="button" class="admin-tab-btn" onclick="fnPerfil(true,true,false)">Só backup</button>
+            </div>
+
+            <div style="font-weight:700;font-size:11px;margin:6px 0 6px">💾 Backup</div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_backupAtivo" onchange="fnDependentes()"/><label for="adminFn_backupAtivo"><b>Fazer backup do banco</b> (FULL, diferencial e LOG)</label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_compactarCicloAtivo"/><label for="adminFn_compactarCicloAtivo">Compactar o ciclo anterior em ZIP</label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_limpezaZipAtiva"/><label for="adminFn_limpezaZipAtiva">Apagar ZIPs antigos (retenção)</label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_verificarBackupAtivo"/><label for="adminFn_verificarBackupAtivo">Verificar cada backup (RESTORE VERIFYONLY)</label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_verificarEspacoAtivo"/><label for="adminFn_verificarEspacoAtivo">Abortar o backup se faltar espaço em disco</label></div>
+
+            <div style="font-weight:700;font-size:11px;margin:12px 0 6px">🔧 Manutenção</div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_manutencaoAtiva" onchange="fnDependentes()"/><label for="adminFn_manutencaoAtiva"><b>Executar manutenções</b> (liga/desliga todas)<small>DBCC e Índices têm o seu próprio liga/desliga e agenda na aba Manutenção.</small></label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_shrinkLogAtivo"/><label for="adminFn_shrinkLogAtivo">Encolher o log quando inflado<small>roda junto com o backup</small></label></div>
+            <div class="fn-row sub"><input type="checkbox" id="adminFn_memoriaAtiva"/><label for="adminFn_memoriaAtiva">Ajustar a memória máxima do SQL Server</label></div>
+
+            <div style="font-weight:700;font-size:11px;margin:12px 0 6px">📡 Envio e integrações</div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_xmlSyncAtivo"/><label for="adminFn_xmlSyncAtivo"><b>Capturar e enviar XMLs fiscais</b> (NF-e / NFC-e)</label></div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_alertasAtivo"/><label for="adminFn_alertasAtivo">Gerar alertas (tamanho, escrita, disco, logs do ciclo)</label></div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_appConfigSyncAtivo"/><label for="adminFn_appConfigSyncAtivo">Sincronizar configurações do sistema (App Config)</label></div>
+            <div class="fn-row"><input type="checkbox" id="adminFn_autoUpdateAtivo"/><label for="adminFn_autoUpdateAtivo">Atualizar o programa automaticamente (1× ao dia)</label></div>
+            <div style="font-size:10px;opacity:.55;margin-top:8px">Obs.: "Aceitar configuração do painel online" só pode ser alterada no próprio servidor (SqlBackupConfig) — assim o painel nunca se bloqueia sozinho.</div>
+          </div>
+
           <!-- ABA: Agendamento -->
-          <div id="adminTab-agendamento" class="admin-tab-content active">
+          <div id="adminTab-agendamento" class="admin-tab-content">
             <div class="admin-grid">
               <div class="admin-field" style="grid-column:1/-1">
                 <label>Dias do FULL <span class="itip" title="Dias da semana em que o backup FULL será executado. O FULL é a base do ciclo — cria um arquivo .bak completo do banco. Deve-se escolher dias com menor movimento. Ex: Terça e Quinta = um FULL a cada ~3 dias.">i</span></label>
@@ -1337,6 +1378,8 @@ function renderCards(rows) {
     const _isEx = (r.edicao||r.Edicao||'').toLowerCase().includes('express');
     const _pct  = Number(r.percentualExpress||r.PercentualExpress||0);
     const _cls  = (n._estado||'').toLowerCase();
+    const _cfgFn = configsMap.get((n._key||'') + '/' + (n._banco||''));
+    const _backupOff = _cfgFn?.backupAtivo === false;
     const anom  = (() => {
       // ── DBCC corruption — prioridade máxima ──────────────────────────────
       if (n._op==='CorrupcaoDetectada')
@@ -1345,7 +1388,7 @@ function renderCards(rows) {
       // ── Erros genéricos ───────────────────────────────────────────────────
       if (_cls==='erro') return {nivel:'vermelho', motivo:'Erro: '+n._msg};
       if (_isEx&&_pct>=_cP) return {nivel:'vermelho', motivo:'Express crítico '+_pct.toFixed(1)+'%'};
-      if (n._prox&&new Date()>new Date(new Date(n._prox).getTime()+_tol*60000)) {
+      if (!_backupOff && n._prox&&new Date()>new Date(new Date(n._prox).getTime()+_tol*60000)) {
         const min=Math.round((new Date()-new Date(n._prox))/60000);
         return {nivel:'laranja', motivo:'Ciclo atrasado '+min+'min (tol:'+_tol+'min)'};
       }
@@ -1378,6 +1421,14 @@ function renderCards(rows) {
       </div>
       <div class="card-cnpj" title="Clique para copiar" onclick="copiarCnpj(event,'${n._doc}')">${n._doc} <span class="cnpj-copy-icon">⎘</span></div>
       <div class="card-banco-compact">🗄 ${n._banco} ${tempoTag}${n._versaoMotor ? `<span style="margin-left:6px;font-size:8.5px;font-family:monospace;color:var(--text);opacity:0.85">v${n._versaoMotor}</span>` : ''}</div>
+      ${(() => {
+        const off = [];
+        if (_cfgFn?.backupAtivo      === false) off.push('Backup');
+        if (_cfgFn?.manutencaoAtiva  === false) off.push('Manutenção');
+        if (_cfgFn?.xmlSyncAtivo     === false) off.push('XML');
+        return off.length ? '<div style="margin:3px 0 2px;display:flex;gap:4px;flex-wrap:wrap">' +
+          off.map(o => `<span class="badge-off" title="Desativado na configuração deste servidor">🚫 ${o} desativado</span>`).join('') + '</div>' : '';
+      })()}
       ${(() => {
         const cfg = configsMap.get((n._key||'') + '/' + (n._banco||''));
         const acessos = (cfg?.acessosRemotos ?? []).filter(a => a.id).slice(0, 2);
@@ -2121,6 +2172,23 @@ function configDoUltimoLog(cnpjNorm, banco) {
   return cfg;
 }
 
+const FN_CHAVES = ['backupAtivo','compactarCicloAtivo','limpezaZipAtiva','verificarBackupAtivo','verificarEspacoAtivo',
+                   'manutencaoAtiva','shrinkLogAtivo','memoriaAtiva','xmlSyncAtivo','alertasAtivo','appConfigSyncAtivo','autoUpdateAtivo'];
+const fnEl = k => document.getElementById('adminFn_' + k);
+function fnDependentes() {
+  const b = fnEl('backupAtivo').checked, m = fnEl('manutencaoAtiva').checked;
+  ['compactarCicloAtivo','verificarBackupAtivo','verificarEspacoAtivo'].forEach(k => fnEl(k).disabled = !b);
+  ['shrinkLogAtivo','memoriaAtiva'].forEach(k => fnEl(k).disabled = !m);
+}
+function fnPerfil(backup, manut, xml) {
+  fnEl('backupAtivo').checked = backup;
+  fnEl('manutencaoAtiva').checked = manut;
+  fnEl('xmlSyncAtivo').checked = xml;
+  fnDependentes();
+}
+// chave ausente na config remota = ligada (padrão)
+const fnLigada = (cfg, k) => !cfg || cfg[k] !== false;
+
 function toggleMaintSection(tipo, ativo) {
   const sec = document.getElementById('admin' + tipo + 'Section');
   if (sec) { sec.style.opacity = ativo ? '1' : '.4'; sec.style.pointerEvents = ativo ? '' : 'none'; }
@@ -2132,6 +2200,8 @@ function toggleMaintInteligenteSection(ativo) {
 
 function preencherFormAdmin(cfg) {
   const v = cfg ?? {};
+  FN_CHAVES.forEach(k => { fnEl(k).checked = fnLigada(v, k); });
+  fnDependentes();
   setDiasSelecionados(v.diasFull ?? []);
   const diasIncDefault = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
   setDiasSelecionados(v.diasIncremental ?? diasIncDefault, 'adminDiasIncremental');
@@ -2182,6 +2252,7 @@ function preencherFormAdmin(cfg) {
 function coletarFormAdmin() {
   return {
     clienteNome:              _adminCliente?.nome ?? '',
+    ...Object.fromEntries(FN_CHAVES.map(k => [k, fnEl(k).checked])),
     diasFull:                 getDiasSelecionados(),
     horaFull:                 document.getElementById('adminHoraFull').value,
     diasIncremental:          getDiasSelecionados('adminDiasIncremental'),
@@ -2520,7 +2591,11 @@ function renderXmls(items) {
       : `<span class="badge-nfe">📄 NF-e</span>`;
     const statusBadge = status === 'Cancelado'
       ? `<span class="badge-can">Cancelado</span>`
-      : `<span class="badge-aut">Autorizado</span>`;
+      : status === 'Pendente'
+        ? `<span class="badge-pen" title="Emitida em contingência, aguardando autorização da SEFAZ">Pendente</span>`
+        : status === 'Inutilizada'
+          ? `<span class="badge-ina" title="Numeração inutilizada na SEFAZ">Inutilizada</span>`
+          : `<span class="badge-aut">Autorizado</span>`;
     const dtFmt = data
       ? new Date(data).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})
       : '—';
