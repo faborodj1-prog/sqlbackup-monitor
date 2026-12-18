@@ -739,6 +739,7 @@ app.MapPost("/api/xml", async (HttpContext ctx) =>
             ""XmlAutorizado""   = EXCLUDED.""XmlAutorizado"",
             ""XmlCancelamento"" = EXCLUDED.""XmlCancelamento"",
             ""Valor""           = COALESCE(EXCLUDED.""Valor"", ""Xmls"".""Valor""),
+            ""ClienteCNPJ""     = CASE WHEN EXCLUDED.""ClienteCNPJ"" <> '' THEN EXCLUDED.""ClienteCNPJ"" ELSE ""Xmls"".""ClienteCNPJ"" END,
             ""ClienteNome""     = CASE WHEN EXCLUDED.""ClienteNome"" <> '' THEN EXCLUDED.""ClienteNome"" ELSE ""Xmls"".""ClienteNome"" END,
             ""EmissorCNPJ""     = CASE WHEN EXCLUDED.""EmissorCNPJ"" <> '' THEN EXCLUDED.""EmissorCNPJ"" ELSE ""Xmls"".""EmissorCNPJ"" END,
             ""EmissorNome""     = CASE WHEN EXCLUDED.""EmissorNome"" <> '' THEN EXCLUDED.""EmissorNome"" ELSE ""Xmls"".""EmissorNome"" END,
