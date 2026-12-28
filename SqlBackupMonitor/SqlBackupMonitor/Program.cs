@@ -980,7 +980,7 @@ app.MapGet("/api/xmls", async (HttpContext ctx,
         SELECT ""Chave"",""ClienteCNPJ"",""ClienteNome"",""EmissorCNPJ"",""EmissorNome"",
                ""Tipo"",""Status"",""Numero"",""DataEmissao"",""Valor"",""AtualizadoEm""
         FROM ""Xmls"" {wSql}
-        ORDER BY ""DataEmissao"" DESC
+        ORDER BY ""DataEmissao"" DESC, ""Chave""
         LIMIT @lim OFFSET @offset", parms);
 
     return Results.Ok(new {
